@@ -1,20 +1,20 @@
 local M = {}
-local motions = require("wordhop.motions")
+local motions = require("cjk-motion.motions")
 
 local function map(modes, key, action, argument)
   vim.keymap.set(modes, key, function()
     return action(argument or key)
-  end, { expr = true, desc = "WordHop " .. key })
+  end, { expr = true, desc = "cjk-motion " .. key })
 end
 
 function M.setup(opts)
   opts = opts or {}
   local provider = opts.provider or "zh"
   if provider == "zh" or provider == "ja" then
-    provider = require("wordhop.providers." .. provider)
+    provider = require("cjk-motion.providers." .. provider)
   end
   assert(type(provider) == "table" and type(provider.matches) == "function"
-    and type(provider.boundaries) == "function", "WordHop requires a word boundary provider")
+    and type(provider.boundaries) == "function", "cjk-motion requires a word boundary provider")
   motions.configure(provider)
   for _, key in ipairs({ "w", "b", "e", "ge" }) do
     map({ "n", "x", "o" }, key, motions.mapping)
@@ -33,11 +33,11 @@ function M.setup(opts)
   end
 
   -- Let Neovim handle window focus and native double-click behavior first.
-  vim.keymap.set({ "n", "x", "s", "i" }, "<Plug>(WordHopMouse)", vim.schedule_wrap(motions.mouse))
-  vim.keymap.set({ "n", "x", "i" }, "<2-LeftMouse>", "<2-LeftMouse><Plug>(WordHopMouse)",
+  vim.keymap.set({ "n", "x", "s", "i" }, "<Plug>(CjkMotionMouse)", vim.schedule_wrap(motions.mouse))
+  vim.keymap.set({ "n", "x", "i" }, "<2-LeftMouse>", "<2-LeftMouse><Plug>(CjkMotionMouse)",
     { desc = "Select word under mouse" })
 
-  if package.loaded["wordhop.find"] then require("wordhop.find").clear() end
+  if package.loaded["cjk-motion.find"] then require("cjk-motion.find").clear() end
   if provider.setup_find then provider.setup_find(opts) end
 end
 

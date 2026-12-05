@@ -3,7 +3,7 @@ local function report(message)
   io.stdout:write(message, "\n")
 end
 local profiler, samples
-if vim.env.WORDHOP_PROFILE == "1" then
+if vim.env.CJK_MOTION_PROFILE == "1" then
   profiler, samples = require("jit.profile"), {}
   profiler.start("li1", function(thread, n)
     local frame = profiler.dumpstack(thread, "pl", 1)
@@ -47,7 +47,7 @@ local function bench(name, lines, keys, first, expected, n)
 end
 
 memory("before")
-once("plugin load", function() require("wordhop").setup() end)
+once("plugin load", function() require("cjk-motion").setup() end)
 memory("loaded")
 set({ "我爱中国文字" })
 once("first fz", function() press("fz") end)
@@ -60,9 +60,9 @@ memory("after w")
 bench("ASCII f", { "hello world" }, "fw", 0, 6)
 bench("ASCII w", { "hello world" }, "w", 0, 6)
 bench("short fz", { "我爱中国文字" }, "fz", 0, 6)
-vim.cmd("WordHopPinyin mspy")
+vim.cmd("CjkMotionPinyin mspy")
 bench("short fv (mspy)", { "我爱中国文字" }, "fv", 0, 6)
-vim.cmd("WordHopPinyin pinyin")
+vim.cmd("CjkMotionPinyin pinyin")
 bench("repeat ;", { "我爱中国文字" }, "fz;", 0, 15)
 bench("short w", { "你好世界中文测试" }, "w", 0, 6)
 for _, n in ipairs({ 100, 1000, 10000 }) do

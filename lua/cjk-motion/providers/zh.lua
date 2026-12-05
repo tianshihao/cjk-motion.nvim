@@ -1,4 +1,4 @@
-local icu = assert(require("wordhop.icu"), "WordHop requires LuaJIT and system ICU")
+local icu = assert(require("cjk-motion.icu"), "cjk-motion requires LuaJIT and system ICU")
 local han = vim.regex("[㐀-䶿一-鿿豈-﫿𠀀-𲎯]")
 
 return {
@@ -10,5 +10,5 @@ return {
       return 3
     end
   end,
-  setup_find = function(opts) require("wordhop.find").setup(opts) end,
+  setup_find = function(opts) require("cjk-motion.find").setup(opts) end,
 }

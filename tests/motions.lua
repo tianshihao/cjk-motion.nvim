@@ -1,6 +1,6 @@
 -- Run from the repository root with nvim --headless -u NONE -i NONE -l tests/motions.lua
 vim.opt.runtimepath:prepend(vim.fn.getcwd())
-require("wordhop").setup()
+require("cjk-motion").setup()
 vim.opt.showmode = false
 vim.opt.shortmess:append("sS")
 
@@ -84,4 +84,4 @@ check("|你好世界", ":let @a = '你好世界<C-w>'<CR>", "你好世界")
 assert(vim.fn.getreg("a") == "你好")
 
 assert(#failures == 0, table.concat(failures, "\n"))
-print(("Passed %d wordhop checks"):format(total))
+print(("Passed %d cjk-motion checks"):format(total))

@@ -1,4 +1,4 @@
-# wordhop.nvim
+# cjk-motion.nvim
 
 Move, select, and edit Chinese text one word at a time in Neovim.
 Find a character by pressing `f` and one Pinyin initial.
@@ -8,7 +8,7 @@ Find a character by pressing `f` and one Pinyin initial.
 我爱中国文字       fz → 中    ; → 字    , → 中
 ```
 
-WordHop uses ICU word boundaries for Chinese and offers an experimental
+cjk-motion uses ICU word boundaries for Chinese and offers an experimental
 Japanese provider. You can plug in a different segmenter without changing
 the motions. Korean morphology is not included.
 
@@ -22,14 +22,14 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
-  "tianshihao/wordhop.nvim",
+  "tianshihao/cjk-motion.nvim",
   lazy = false,
   opts = { provider = "zh", pinyin = "pinyin" },
 }
 ```
 
 With another plugin manager, add the repository to your runtime path and
-call `require("wordhop").setup()` once. The default provider is Chinese.
+call `require("cjk-motion").setup()` once. The default provider is Chinese.
 
 ## Editing
 
@@ -44,7 +44,7 @@ call `require("wordhop").setup()` once. The default provider is Chinese.
 | `Ctrl` or `Shift` + left/right in Insert or Command-line mode | Move by word |
 | `Ctrl-R Ctrl-W` on the command line | Insert the current word |
 
-Uppercase `WORD` motions retain their whitespace-based behavior. WordHop
+Uppercase `WORD` motions retain their whitespace-based behavior. cjk-motion
 uses mappings. It cannot change `:normal!`, `expand('<cword>')`, or the
 regular expression engine. Searches can match text inside a longer word.
 
@@ -61,14 +61,14 @@ line, use `f<C-v>z` to find only a literal z.
 | 世 | `fs` | `fu` |
 | 安 | `fa` | `fo` |
 
-Use `:WordHopPinyin pinyin`, `:WordHopPinyin mspy`, or `:WordHopPinyin off`.
-Run `:WordHopPinyin` without arguments to see the current mode.
+Use `:CjkMotionPinyin pinyin`, `:CjkMotionPinyin mspy`, or `:CjkMotionPinyin off`.
+Run `:CjkMotionPinyin` without arguments to see the current mode.
 The lookup table loads on demand. Readings are per character and do not
 depend on context. Add alternate readings or change Normal-mode bindings
 in your configuration:
 
 ```lua
-require("wordhop").setup({
+require("cjk-motion").setup({
   provider = "zh",
   pinyin = "mspy",
   readings = { ["行"] = { "hang", "xing" } },
@@ -76,11 +76,11 @@ require("wordhop").setup({
 })
 ```
 
-For additional mappings, use targets such as `<Plug>(WordHop-f)`.
+For additional mappings, use targets such as `<Plug>(CjkMotion-f)`.
 
 ## Language providers
 
-Use `require("wordhop").setup({ provider = "ja" })` for experimental
+Use `require("cjk-motion").setup({ provider = "ja" })` for experimental
 Japanese segmentation, including kana. The Japanese provider leaves
 character search to Neovim. ICU dictionaries and versions can produce
 different boundaries. Japanese conjugations may split into smaller units.
@@ -94,7 +94,7 @@ The editor preserves native character classes outside the managed script.
 ```lua
 local segmenter = require("my_segmenter")
 local hangul = vim.regex("[가-힣]")
-require("wordhop").setup({
+require("cjk-motion").setup({
   provider = {
     matches = function(text) return hangul:match_str(text) ~= nil end,
     boundaries = function(line) return segmenter.word_ends_utf8(line) end,
@@ -102,7 +102,7 @@ require("wordhop").setup({
 })
 ```
 
-This example needs an external segmenter. See [the Chinese provider](lua/wordhop/providers/zh.lua)
+This example needs an external segmenter. See [the Chinese provider](lua/cjk-motion/providers/zh.lua)
 and [provider tests](tests/providers.lua) for working implementations.
 The provider is global to the Neovim session.
 
@@ -118,6 +118,6 @@ nvim --headless --clean -c 'luafile tests/mouse.lua'
 nvim --headless -u NONE -i NONE -l tests/bench.lua
 ```
 
-Set `WORDHOP_PROFILE=1` to sample LuaJIT stacks during the benchmark.
+Set `CJK_MOTION_PROFILE=1` to sample LuaJIT stacks during the benchmark.
 To regenerate the Pinyin table from system ICU, run
 `nvim --headless -u NONE -i NONE -l tools/generate_readings.lua`.

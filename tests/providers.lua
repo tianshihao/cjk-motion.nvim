@@ -1,7 +1,7 @@
 -- Run with nvim --headless -u NONE -i NONE -l tests/providers.lua
 vim.opt.runtimepath:prepend(vim.fn.getcwd())
 local api = vim.api
-local plugin = require("wordhop")
+local plugin = require("cjk-motion")
 
 local function check(line, keys, expected)
   api.nvim_buf_set_lines(0, 0, -1, false, { line })
@@ -22,7 +22,7 @@ plugin.setup({
     end,
   },
 })
-assert(not package.loaded["wordhop.icu"])
+assert(not package.loaded["cjk-motion.icu"])
 check(sample, "w", "한국어를")
 check(sample, "e", "한국어")
 check("hello world", "w", "hello ")
@@ -30,13 +30,13 @@ check("hello world", "w", "hello ")
 plugin.setup({ provider = "ja" })
 check("コンピューターサイエンス", "w", "コンピューター")
 check("東京都に住んでいます", "w", "東京")
-assert(not package.loaded["wordhop.find"])
+assert(not package.loaded["cjk-motion.find"])
 
 plugin.setup({ provider = "zh" })
 check("你好世界", "w", "你好")
 check("我爱中国", "fz", "我爱")
 plugin.setup({ provider = "ja" })
 assert(vim.fn.maparg("f", "n") == "")
-assert(vim.fn.exists(":WordHopPinyin") == 0)
+assert(vim.fn.exists(":CjkMotionPinyin") == 0)
 check("我爱中国", "fz", "")
 print("Passed provider checks")

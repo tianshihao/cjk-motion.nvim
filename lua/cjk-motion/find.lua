@@ -47,8 +47,8 @@ local function target(key, mode, query, repeating)
     col = fn.byteidx(line, fn.charidx(line, col - 1) + step) + 1
     if col == 0 then return end
   end
-  local pages, layout = require("wordhop.readings"), layouts[mode]
-  local extra, wanted = vim.g.wordhop_readings, query:byte()
+  local pages, layout = require("cjk-motion.readings"), layouts[mode]
+  local extra, wanted = vim.g.cjk_motion_readings, query:byte()
   local i = col + step
   while i > 0 and i <= #line do
     local a = line:byte(i)
@@ -97,7 +97,7 @@ local function cancel()
 end
 
 local function find(key)
-  local mode = vim.g.wordhop_pinyin or "pinyin"
+  local mode = vim.g.cjk_motion_pinyin or "pinyin"
   if mode ~= "pinyin" and mode ~= "mspy" then return key end
   local repeating = key == ";" or key == ","
   local query
@@ -123,7 +123,7 @@ local function find(key)
   if fn.mode(1):sub(1, 2) == "no" and not target(key, mode, query, repeating) then
     return "<Esc>"
   end
-  return ("<Cmd>lua require('wordhop.find').jump(%q,%q,%q,%s)<CR>"):format(key, mode, query, repeating)
+  return ("<Cmd>lua require('cjk-motion.find').jump(%q,%q,%q,%s)<CR>"):format(key, mode, query, repeating)
 end
 
 local function map(maps, lhs, key)
@@ -145,26 +145,26 @@ function M.clear()
     if fn.maparg(key, mode) == plug then vim.keymap.del(mode, key) end
   end
   installed, last = {}, nil
-  vim.g.wordhop_pinyin = "off"
-  api.nvim_del_user_command("WordHopPinyin")
+  vim.g.cjk_motion_pinyin = "off"
+  api.nvim_del_user_command("CjkMotionPinyin")
 end
 
 function M.setup(opts)
-  vim.g.wordhop_pinyin = opts.pinyin or "pinyin"
-  vim.g.wordhop_readings = opts.readings
+  vim.g.cjk_motion_pinyin = opts.pinyin or "pinyin"
+  vim.g.cjk_motion_readings = opts.readings
   local normal = opts.find_keys or {}
   for _, key in ipairs({ "f", "F", "t", "T", ";", "," }) do
-    local plug = "<Plug>(WordHop-" .. key .. ")"
+    local plug = "<Plug>(CjkMotion-" .. key .. ")"
     map({ "n", "x", "o" }, plug, key)
     bind("n", normal[key] or key, plug)
     bind("x", key, plug)
     bind("o", key, plug)
   end
-  api.nvim_create_user_command("WordHopPinyin", function(opts)
+  api.nvim_create_user_command("CjkMotionPinyin", function(opts)
     if opts.args == "" then
-      print(vim.g.wordhop_pinyin or "pinyin")
+      print(vim.g.cjk_motion_pinyin or "pinyin")
     elseif vim.tbl_contains(modes, opts.args) then
-      vim.g.wordhop_pinyin, last = opts.args, nil
+      vim.g.cjk_motion_pinyin, last = opts.args, nil
     else
       error("Expected pinyin, mspy or off")
     end

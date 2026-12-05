@@ -49,4 +49,4 @@ for _, range in ipairs({ { 0x34, 0x9f }, { 0xf9, 0xfa }, { 0x200, 0x323 } }) do
 end
 output[#output + 1] = "}"
 assert(#output > 100, "Missing ICU readings")
-assert(vim.fn.writefile(output, "lua/wordhop/readings.lua") == 0)
+assert(vim.fn.writefile(output, "lua/cjk-motion/readings.lua") == 0)

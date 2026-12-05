@@ -1,4 +1,4 @@
-local icu = assert(require("wordhop.icu"), "WordHop requires LuaJIT and system ICU")
+local icu = assert(require("cjk-motion.icu"), "cjk-motion requires LuaJIT and system ICU")
 local japanese = vim.regex("[ぁ-ゖァ-ヺー々㐀-䶿一-鿿豈-﫿𠀀-𲎯]")
 
 return {

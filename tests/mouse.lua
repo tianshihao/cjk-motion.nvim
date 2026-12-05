@@ -1,6 +1,6 @@
 -- Run with nvim --headless --clean -c 'luafile tests/mouse.lua'
 vim.opt.runtimepath:prepend(vim.fn.getcwd())
-require("wordhop").setup()
+require("cjk-motion").setup()
 vim.o.mouse = "a"
 vim.o.number = true
 local api = vim.api

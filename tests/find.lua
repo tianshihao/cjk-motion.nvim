@@ -1,6 +1,6 @@
 -- Run with nvim --headless -u NONE -i NONE -l tests/find.lua
 vim.opt.runtimepath:prepend(vim.fn.getcwd())
-require("wordhop").setup({ find_keys = { t = "<M-t>", T = "<M-T>" } })
+require("cjk-motion").setup({ find_keys = { t = "<M-t>", T = "<M-T>" } })
 vim.opt.showmode = false
 local api = vim.api
 local total = 0
@@ -15,10 +15,10 @@ local function check(before, keys, expected)
   total = total + 1
 end
 
-vim.cmd("WordHopPinyin pinyin")
-assert(not package.loaded["wordhop.readings"])
+vim.cmd("CjkMotionPinyin pinyin")
+assert(not package.loaded["cjk-motion.readings"])
 check("|abcabc", "fb;", "abca|bc")
-assert(not package.loaded["wordhop.readings"])
+assert(not package.loaded["cjk-motion.readings"])
 check("|我爱中国", "fz", "我爱|中国")
 check("|我爱中国文字", "2fz", "我爱中国文|字")
 check("|我爱中国文字", "fz;", "我爱中国文|字")
@@ -55,12 +55,12 @@ check("|我中你字他钟", "d2tz", "|字他钟")
 check("|我中你字他钟", "fz<Esc>;", "我中你|字他钟")
 check("|我，爱中国", "f，", "我|，爱中国")
 check("|我á爱中国", "fz", "我á爱|中国")
-vim.keymap.set("n", "gz", "<Plug>(WordHop-f)")
+vim.keymap.set("n", "gz", "<Plug>(CjkMotion-f)")
 check("|我爱中国", "gzz", "我爱|中国")
-vim.g.wordhop_readings = { ["行"] = { "hang", "xing" } }
+vim.g.cjk_motion_readings = { ["行"] = { "hang", "xing" } }
 check("|银行", "fh", "银|行")
 check("|银行", "fx", "银|行")
-vim.cmd("WordHopPinyin mspy")
+vim.cmd("CjkMotionPinyin mspy")
 check("|我字中国", "fv", "我字|中国")
 check("|你好世界", "fu", "你好|世界")
 check("|小吃", "fi", "小|吃")
@@ -72,8 +72,8 @@ check("|我钟爱中国", "fv;", "我钟爱|中国")
 check("|我钟爱中国", "2fv", "我钟爱|中国")
 check("|我中子", "fz", "我中|子")
 check("|我中v国", "fv;", "我中|v国")
-vim.g.wordhop_readings = { ["行"] = { "zhang" } }
+vim.g.cjk_motion_readings = { ["行"] = { "zhang" } }
 check("|银行", "fv", "银|行")
-vim.cmd("WordHopPinyin off")
+vim.cmd("CjkMotionPinyin off")
 check("|我中z国", "fz", "我中|z国")
 print(("Passed %d pinyin checks"):format(total))

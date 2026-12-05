@@ -273,7 +273,7 @@ function M.mapping(key)
     if fn.foldclosed(row) ~= -1 then return key end
     if provider.matches(fn.getline(row)) then
       local method = object and "object" or "move"
-      return ("<Cmd>lua require('wordhop.motions').%s('%s')<CR>"):format(method, key)
+      return ("<Cmd>lua require('cjk-motion.motions').%s('%s')<CR>"):format(method, key)
     end
     row = backward and fn.prevnonblank(row - 1) or fn.nextnonblank(row + 1)
     if row == 0 then break end
