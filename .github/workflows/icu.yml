@@ -1,0 +1,44 @@
+name: Private ICU
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc make curl tar gzip python diffutils
+      - name: Compile private ICU
+        if: runner.os != 'Windows'
+        run: bash tools/build_icu.sh
+      - name: Compile private ICU with MinGW
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: bash tools/build_icu.sh
+      - name: Test private runtime and API
+        shell: bash
+        run: |
+          nvim --headless -u NONE -i NONE -l tests/icu.lua
+          nvim --headless -u NONE -i NONE -l tests/api.lua
+          nvim --headless -u NONE -i NONE -l tests/motions.lua
+          nvim --headless -u NONE -i NONE -l tests/find.lua
+          nvim --headless -u NONE -i NONE -l tests/matcher.lua
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cjk-icu-79.1-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            native/cjk_icu.*
+            native/ICU-LICENSE
+          if-no-files-found: error

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+version=79.1
+sha=06fa63ecb521048f8082f12ad988f6b678d90cbd88aafce24cbc94902b191d99
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+case "$(uname -s)" in
+  Darwin) ext=dylib; link=(-dynamiclib -Wl,-install_name,@rpath/cjk_icu.dylib -Wl,-dead_strip '-Wl,-exported_symbol,_cjk_*') ;;
+  Linux) ext=so; link=(-shared -Wl,--exclude-libs,ALL -Wl,-z,defs -pthread -ldl) ;;
+  MINGW*|MSYS*|UCRT*)
+    ext=dll
+    link=(-shared -static -Wl,--exclude-all-symbols -ladvapi32)
+    ;;
+  *) echo "Unsupported build platform" >&2; exit 1 ;;
+esac
+
+prefix=${CJK_ICU_PREFIX:-}
+if [[ -z "$prefix" ]]; then
+  url="https://github.com/unicode-org/icu/releases/download/release-$version/icu4c-$version-sources.tgz"
+  curl -fLsS --retry 3 "$url" -o "$tmp/icu.tgz"
+  if command -v sha256sum >/dev/null; then
+    actual=$(sha256sum "$tmp/icu.tgz")
+  else
+    actual=$(shasum -a 256 "$tmp/icu.tgz")
+  fi
+  [[ ${actual%% *} == "$sha" ]] || { echo "ICU checksum mismatch" >&2; exit 1; }
+  tar -xzf "$tmp/icu.tgz" -C "$tmp"
+  prefix="$tmp/install"
+  (
+    cd "$tmp/icu/source"
+    export CFLAGS="-O2 -fPIC" CXXFLAGS="-O2 -fPIC"
+    opts=(--prefix="$prefix" --disable-shared --enable-static
+      --with-data-packaging=static --disable-tests --disable-samples)
+    if [[ "$ext" == dll ]]; then opts+=(--build=x86_64-w64-mingw32); fi
+    ./configure "${opts[@]}"
+    make -j"${CJK_JOBS:-4}"
+    make install
+  )
+fi
+
+common="$prefix/lib/libicuuc.a"
+[[ -f "$common" ]] || common="$prefix/lib/libsicuuc.a"
+data="$prefix/lib/libicudata.a"
+[[ -f "$data" ]] || data="$prefix/lib/libicudt.a"
+[[ -f "$data" ]] || data="$prefix/lib/libsicudt.a"
+"${CXX:-c++}" -std=c++17 -O2 -fPIC -fvisibility=hidden -DU_STATIC_IMPLEMENTATION \
+  -I"$prefix/include" native/wordbreak.cpp "$common" "$data" \
+  "${link[@]}" -o "$tmp/cjk_icu.$ext"
+license="$prefix/share/icu/$version/LICENSE"
+[[ -f "$license" ]] || license="$tmp/icu/LICENSE"
+cp "$license" native/ICU-LICENSE
+mv "$tmp/cjk_icu.$ext" native/
