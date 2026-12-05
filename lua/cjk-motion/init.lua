@@ -1,44 +1,56 @@
-local M = {}
-local motions = require("cjk-motion.motions")
+local M = { api_version = 1 }
+local active_provider
+local factories, adapters = {}, {}
 
-local function map(modes, key, action, argument)
-  vim.keymap.set(modes, key, function()
-    return action(argument or key)
-  end, { expr = true, desc = "cjk-motion " .. key })
+local function provider(value)
+  if value == "zh" or value == "ja" then
+    value = require("cjk-motion.providers." .. value)
+  end
+  assert(type(value) == "table" and type(value.matches) == "function"
+    and type(value.boundaries) == "function", "cjk-motion requires a word boundary provider")
+  return value
+end
+
+function M.boundaries(line, language)
+  return provider(language or active_provider or "zh").boundaries(line)
+end
+
+function M.has_han(line)
+  return require("cjk-motion.matcher").has_han(line)
+end
+
+function M.compile(query, opts)
+  return require("cjk-motion.matcher").compile(query, opts)
+end
+
+function M.scan(line, query, opts)
+  return M.compile(query, opts)(line)
+end
+
+function M.register_adapter(name, factory)
+  assert(type(name) == "string" and name ~= "" and type(factory) == "function",
+    "expected an adapter name and factory")
+  assert(not factories[name], "adapter already registered: " .. name)
+  factories[name] = factory
+end
+
+function M.adapter(name)
+  if adapters[name] then return adapters[name] end
+  local factory = assert(factories[name], "unknown cjk-motion adapter: " .. tostring(name))
+  local adapter = factory(M)
+  assert(type(adapter) == "table", "adapter factory must return a table")
+  adapters[name] = adapter
+  return adapter
+end
+
+for _, name in ipairs({ "native", "sneak", "easymotion" }) do
+  M.register_adapter(name, function() return require("cjk-motion.adapters." .. name) end)
 end
 
 function M.setup(opts)
   opts = opts or {}
-  local provider = opts.provider or "zh"
-  if provider == "zh" or provider == "ja" then
-    provider = require("cjk-motion.providers." .. provider)
-  end
-  assert(type(provider) == "table" and type(provider.matches) == "function"
-    and type(provider.boundaries) == "function", "cjk-motion requires a word boundary provider")
-  motions.configure(provider)
-  for _, key in ipairs({ "w", "b", "e", "ge" }) do
-    map({ "n", "x", "o" }, key, motions.mapping)
-  end
-  map({ "n", "x", "o" }, "<S-Left>", motions.mapping, "b")
-  map({ "n", "x", "o" }, "<S-Right>", motions.mapping, "w")
-  for _, key in ipairs({ "iw", "aw" }) do
-    map({ "x", "o" }, key, motions.mapping)
-  end
-  for _, key in ipairs({ "*", "#", "g*", "g#" }) do
-    map({ "n", "o" }, key, motions.search)
-  end
-  map("c", "<C-r><C-w>", motions.search)
-  for _, key in ipairs({ "<C-w>", "<S-Left>", "<S-Right>", "<C-Left>", "<C-Right>" }) do
-    map({ "i", "c" }, key, motions.edit)
-  end
-
-  -- Let Neovim handle window focus and native double-click behavior first.
-  vim.keymap.set({ "n", "x", "s", "i" }, "<Plug>(CjkMotionMouse)", vim.schedule_wrap(motions.mouse))
-  vim.keymap.set({ "n", "x", "i" }, "<2-LeftMouse>", "<2-LeftMouse><Plug>(CjkMotionMouse)",
-    { desc = "Select word under mouse" })
-
-  if package.loaded["cjk-motion.find"] then require("cjk-motion.find").clear() end
-  if provider.setup_find then provider.setup_find(opts) end
+  active_provider = provider(opts.provider or "zh")
+  M.adapter("native").setup(opts, active_provider)
 end
 
 return M

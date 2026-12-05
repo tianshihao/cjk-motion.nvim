@@ -1,0 +1,66 @@
+-- nvim --headless -u NONE -i NONE -l tests/sneak.lua [vim-sneak directory]
+local api = vim.api
+vim.opt.runtimepath:prepend(vim.fn.getcwd())
+vim.opt.runtimepath:append(arg[1] or vim.fn.stdpath("data") .. "/lazy/vim-sneak")
+vim.g["sneak#f_reset"], vim.g["sneak#t_reset"] = 0, 0
+require("cjk-motion").setup()
+vim.cmd("runtime plugin/sneak.vim")
+local sneak = require("cjk-motion").adapter("sneak")
+sneak.setup()
+sneak.setup()
+for _, key in ipairs({ "f", "F", ";", "," }) do
+  vim.keymap.set({ "n", "x", "o" }, key, "<Plug>Sneak_" .. key)
+end
+vim.keymap.set("n", "<M-f>", function() return sneak.literal("f") end, { expr = true })
+local function press(keys)
+  api.nvim_feedkeys(vim.keycode(keys), "mxt", false)
+end
+local n = 0
+local function check(text, keys, expected)
+  local function split(s)
+    local prefix = assert(s:match("^(.-)|"))
+    local lines = vim.split(prefix, "\n")
+    return vim.split((s:gsub("|", "")), "\n"), { #lines, #lines[#lines] }
+  end
+  local lines, pos = split(text)
+  api.nvim_buf_set_lines(0, 0, -1, false, lines)
+  api.nvim_win_set_cursor(0, pos)
+  press(keys)
+  local result, destination = split(expected)
+  assert(vim.deep_equal(api.nvim_buf_get_lines(0, 0, -1, false), result)
+    and vim.deep_equal(api.nvim_win_get_cursor(0), destination),
+    vim.inspect({ text, keys, expected, api.nvim_buf_get_lines(0, 0, -1, false), api.nvim_win_get_cursor(0) }))
+  n = n + 1
+end
+check("|a zg", "szg", "a |zg")
+assert(not package.loaded["cjk-motion.readings"])
+check("|a中国", "szg", "a|中国")
+check("|a中z字z", "<M-f>z;", "a中z字|z")
+check("|a中z字z", "fz;", "a中|z字z")
+check("|a中国", "sz<CR>", "a|中国")
+check("|a上海", "ssh", "a|上海")
+check("|a 中g z国 zg", "szg;;", "a 中g z国 |zg")
+check("|a 中国 zg 中国", "szg;;,", "a 中国 |zg 中国")
+check("中国 abc 中g|d", "Szg;", "|中国 abc 中gd")
+check("|abc\nhello\n中国", "szg", "abc\nhello\n|中国")
+check("z国\nabc\n|hello", "Szg", "|z国\nabc\nhello")
+check("|a字\n中国", "2fz", "a字\n|中国")
+check("|a中国", "dfz", "|国")
+check("|a中国", "dzzg", "|中国")
+check("|a中国", "czzgX<Esc>", "|X中国")
+check("|a中国", "vszgd", "|国")
+check("|a中国", "dzqq", "|a中国")
+check("|a中国", "sz<Esc>", "|a中国")
+check("|a中国", "s中国", "a|中国")
+check("|a中.国", "sz.", "a|中.国")
+check("|a🙂中国", "szg", "a🙂|中国")
+check("|a中国", "szg", "a|中国")
+check("|a美国", "szg", "|a美国")
+vim.cmd("CjkMotionPinyin mspy")
+check("|我能吞下玻璃而不伤身体", "sut", "我能吞下玻璃而不伤|身体")
+check("|a精神", "sju", "a|精神")
+check("|a中国", "svg", "a|中国")
+check("|a中国", "szg", "|a中国")
+vim.cmd("CjkMotionPinyin off")
+check("|a中国zg", "szg", "a中国|zg")
+print(("Passed %d Sneak checks"):format(n))
