@@ -1,35 +1,58 @@
 # cjk-motion.nvim
 
-Move, select, and edit Chinese text one word at a time in Neovim.
-Find a character by pressing `f` and one Pinyin initial.
+Move and edit Chinese text by word in Neovim. Jump to a character or a
+pair of characters with Pinyin or Microsoft Shuangpin initials.
+
+Start with the cursor on 我. Each row below starts from the same sentence.
 
 ```text
-你好世界中文测试    w → 你好 | 世界 | 中文 | 测试
-我爱中国文字       fz → 中    ; → 字    , → 中
+我能吞下玻璃而不伤身体
+
+w       我能 | 吞下 | 玻璃 | 而不 | 伤 | 身体
+fb      玻    ; → 不    , → 玻
+sbl     玻璃  (Sneak)
+sut     身体  (Sneak with Microsoft Shuangpin)
 ```
 
-cjk-motion uses ICU word boundaries for Chinese and offers an experimental
-Japanese provider. You can plug in a different segmenter without changing
-the motions. Korean morphology is not included.
+Word boundaries come from ICU 79.1. The Chinese provider includes Pinyin
+search. An experimental Japanese provider covers kanji and kana. A custom
+provider can supply other word boundaries.
 
 ## Install
 
-Tested on macOS with Neovim 0.12.6 and LuaJIT. Built-in providers use
-macOS system ICU. The Windows loader targets `icu.dll` and is untested.
-Linux needs a custom provider for now.
-
-With [lazy.nvim](https://github.com/folke/lazy.nvim):
+Use Neovim with LuaJIT. For Chinese and Japanese word motions, build the
+private ICU library once for the machine running Neovim. With
+[lazy.nvim](https://github.com/folke/lazy.nvim) on macOS or Linux:
 
 ```lua
 {
   "tianshihao/cjk-motion.nvim",
-  lazy = false,
+  build = "bash tools/build_icu.sh",
   opts = { provider = "zh", pinyin = "pinyin" },
 }
 ```
 
-With another plugin manager, add the repository to your runtime path and
-call `require("cjk-motion").setup()` once. The default provider is Chinese.
+When upgrading from a system-ICU version, run `:Lazy build cjk-motion.nvim`
+and restart Neovim. With another plugin manager, run
+`bash tools/build_icu.sh` in the plugin directory and call
+`require("cjk-motion").setup()` once.
+
+The build pins the ICU source archive by SHA-256 and statically links
+the common library and dictionary data into a single platform-specific
+module. Git checkouts contain the build recipe and C++ wrapper. The
+generated binary stays outside Git. Neovim loads it only on the first
+word segmentation request. Pinyin matching needs no compiler or ICU.
+
+| Platform | Build environment | Output under `native/` |
+| --- | --- | --- |
+| macOS | Xcode Command Line Tools | `cjk_icu.dylib` |
+| Linux | GCC or Clang, GNU Make | `cjk_icu.so` |
+| Windows x64 | MSYS2 UCRT64 shell with MinGW-w64 GCC and Make | `cjk_icu.dll` |
+
+Run the build in the UCRT64 shell on Windows. Use the same architecture
+as Neovim. To reuse a static ICU 79.1 installation, set `CJK_ICU_PREFIX`
+to its prefix before running the script. Keep the accompanying ICU license
+with any binary you distribute.
 
 ## Editing
 
@@ -52,31 +75,122 @@ regular expression engine. Searches can match text inside a longer word.
 
 `f`, `F`, `t`, and `T` take one key. Counts, operators, `;` and `,` work
 with the same initial. Latin letters also match literally. On a mixed
-line, use `f<C-v>z` to find only a literal z.
+line, use `f<C-v>b` to find only a literal b with the native adapter.
 
 | Character | Pinyin | Microsoft Shuangpin |
 | --- | --- | --- |
-| 中 | `fz` | `fv` |
-| 吃 | `fc` | `fi` |
-| 世 | `fs` | `fu` |
-| 安 | `fa` | `fo` |
+| 吞 | `ft` | `ft` |
+| 玻 | `fb` | `fb` |
+| 伤 | `fs` | `fu` |
+| 身 | `2fs` | `2fu` |
 
 Use `:CjkMotionPinyin pinyin`, `:CjkMotionPinyin mspy`, or `:CjkMotionPinyin off`.
 Run `:CjkMotionPinyin` without arguments to see the current mode.
 The lookup table loads on demand. Readings are per character and do not
-depend on context. Add alternate readings or change Normal-mode bindings
-in your configuration:
+depend on context. The `readings` option accepts extra pronunciations.
+To change the layout and Normal-mode bindings, use the following settings.
 
 ```lua
 require("cjk-motion").setup({
   provider = "zh",
   pinyin = "mspy",
-  readings = { ["行"] = { "hang", "xing" } },
   find_keys = { t = "<M-t>", T = "<M-T>" },
 })
 ```
 
 For additional mappings, use targets such as `<Plug>(CjkMotion-f)`.
+
+## Optional search adapters
+
+Both adapters share the Chinese provider's Pinyin mode and alternate readings.
+They match literal characters and initials in the same query. For example,
+`bl` matches 玻璃 in 我能吞下玻璃而不伤身体. Use `st` for 身体 with Pinyin
+or `ut` with Microsoft Shuangpin. Set `:CjkMotionPinyin off` for literal search.
+
+### Sneak
+
+After loading [vim-sneak](https://github.com/justinmk/vim-sneak) and setting
+up cjk-motion, enable the adapter. Sneak keeps its own input, repeat,
+operator and navigation behavior. This adapter hooks Sneak's search object,
+tested with vim-sneak 1.11.0. It does not edit the installed plugin.
+
+```lua
+local sneak = require("cjk-motion").adapter("sneak")
+sneak.setup()
+local modes = { "n", "x", "o" }
+-- Optional cross-line character search and Sneak repeats.
+for _, key in ipairs({ "f", "F", ";", "," }) do
+  vim.keymap.set(modes, key, "<Plug>Sneak_" .. key)
+end
+vim.keymap.set(modes, "<M-f>", function() return sneak.literal("f") end, { expr = true })
+```
+
+Use `sbl` or `Sbl` to jump to 玻璃, `dzbl` to delete up to the pair, and
+`;` or `,` to repeat. If you also map non-Sneak character searches, route
+their repeats to the corresponding `<Plug>(CjkMotion-;)` and
+`<Plug>(CjkMotion-,)` targets.
+
+### EasyMotion
+
+With [vim-easymotion](https://github.com/easymotion/vim-easymotion) loaded,
+bind the desired commands using expression mappings. The plugin still draws
+labels and reads the selection. The adapter only expands initials for
+characters in matching text in the visible window.
+
+```lua
+local cjk = require("cjk-motion")
+for _, key in ipairs({ "s", "f", "F", "t", "T", "2s", "2f", "2F", "2t", "2T", "/", "bdt", "bd2t" }) do
+  local prefix = key:sub(1, 2) == "bd" and "<leader><leader><leader>" or "<leader><leader>"
+  vim.keymap.set({ "n", "x", "o" }, prefix .. key, function() return cjk.adapter("easymotion").mapping(key) end,
+    { expr = true, silent = true })
+end
+```
+
+With Space as leader, type `Space Space s b` to label 玻 and 不 or
+`Space Space 2s bl` to jump to 玻璃. For `Space Space /`, Pinyin labels appear
+on Enter. The incremental preview and Neovim's regular `/` remain native.
+
+## Public Lua API (v1)
+
+Other plugins can call these functions without `setup()`. Importing the
+module installs no mappings and loads no adapters, ICU library or Pinyin
+table. Check `api_version` before using this interface. The functions below
+are the public contract. Internal file paths may change.
+
+```lua
+local cjk = require("cjk-motion")
+assert(cjk.api_version == 1)
+local line = "我能吞下玻璃而不伤身体"
+local scan = cjk.compile("ut", { mode = "mspy" })
+local hits = scan(line)                      -- { 28 }
+local both = cjk.scan(line, "b")             -- { 13, 22 }
+local ends = cjk.boundaries(line, "zh")      -- { 6, 12, 18, 24, 27, 33 }
+```
+
+| Function | Result |
+| --- | --- |
+| `has_han(line)` | Whether the text contains a supported Han character |
+| `scan(line, query, opts?)` | All matching start positions as **one-based UTF-8 byte columns**, including overlaps |
+| `compile(query, opts?)` | A reusable function accepting a line and returning the same columns as `scan` |
+| `boundaries(line, provider?)` | Exclusive byte offsets from the selected provider, defaulting to the active provider or Chinese |
+| `register_adapter(name, factory)` | Register a unique name and a factory taking the public API and returning a table |
+| `adapter(name)` | Load the adapter on first use and reuse the same table for later calls |
+
+A compiled matcher captures the current `mode` (`pinyin`, `mspy` or `off`),
+`readings` (character to list of syllables) and `ignorecase` (ASCII case
+folding, default false). Compile again after a layout change. The cache
+shares raw readings by exact line text across adapters, up to 512 lines
+and 64 KiB of source text, excluding Lua overhead. Lines over 4 KiB bypass it.
+
+Third-party adapters can defer their own dependencies until first use.
+
+```lua
+local cjk = require("cjk-motion")
+cjk.register_adapter("example", function(api)
+  return { find = api.compile("bl") }
+end)
+local positions = cjk.adapter("example").find("我能吞下玻璃而不伤身体") -- { 13 }
+```
 
 ## Language providers
 
@@ -88,7 +202,7 @@ different boundaries. Japanese conjugations may split into smaller units.
 A provider supplies two functions. `matches` receives a line or a character
 and tests whether it contains text the provider handles. `boundaries`
 receives a line and returns increasing, exclusive UTF-8 byte offsets, ending
-at the byte length of the line. For example, `你好世界` yields `{ 6, 12 }`.
+at the byte length of the line. The example above shows these offsets for the Chinese provider.
 The editor preserves native character classes outside the managed script.
 
 ```lua
@@ -111,8 +225,15 @@ The provider is global to the Neovim session.
 Run from the repository root:
 
 ```sh
+nvim --headless -u NONE -i NONE -l tests/api.lua
+nvim --headless -u NONE -i NONE -l tests/icu.lua
 nvim --headless -u NONE -i NONE -l tests/motions.lua
 nvim --headless -u NONE -i NONE -l tests/find.lua
+nvim --headless -u NONE -i NONE -l tests/matcher.lua
+# Optional adapters expect the plugins under stdpath("data")/lazy.
+nvim --headless -u NONE -i NONE -l tests/sneak.lua
+nvim --headless -u NONE -i NONE -l tests/easymotion.lua
+nvim --headless -u NONE -i NONE -l tests/bench_search.lua
 nvim --headless -u NONE -i NONE -l tests/providers.lua
 nvim --headless --clean -c 'luafile tests/mouse.lua'
 nvim --headless -u NONE -i NONE -l tests/bench.lua
