@@ -2,40 +2,7 @@ local api, fn = vim.api, vim.fn
 local M = {}
 local modes = { "pinyin", "mspy", "off" }
 local last
-local han = vim.regex("[㐀-䶿一-鿿豈-﫿𠀀-𲎯]")
-
-local mspy = { zh = "v", ch = "i", sh = "u" }
-
--- Read a key without allocating a substring for every character.
-local function codepoint(line, i, a)
-  local b, c, d = line:byte(i + 1, i + 3)
-  if not c or b < 128 or b > 191 or c < 128 or c > 191 then return end
-  if a < 240 then return (a - 224) * 4096 + (b - 128) * 64 + c - 128 end
-  if d and d >= 128 and d <= 191 then
-    return (a - 240) * 262144 + (b - 128) * 4096 + (c - 128) * 64 + d - 128
-  end
-end
-
--- Uppercase keys in the generated table distinguish zh, ch and sh.
-local layouts = { pinyin = {}, mspy = {} }
-for i = string.byte("a"), string.byte("z") do
-  layouts.pinyin[i], layouts.mspy[i] = i, i
-end
-for pair, key in pairs(mspy) do
-  local code = pair:upper():byte()
-  layouts.pinyin[code], layouts.mspy[code] = pair:byte(), key:byte()
-end
-layouts.mspy[string.byte("a")] = string.byte("o")
-layouts.mspy[string.byte("e")] = string.byte("o")
-
-local function alias_matches(aliases, layout, wanted)
-  if not aliases then return false end
-  for _, syllable in ipairs(aliases) do
-    local code = mspy[syllable:sub(1, 2)] and syllable:upper():byte() or syllable:byte()
-    if layout[code] == wanted then return true end
-  end
-  return false
-end
+local matcher = require("cjk-motion.matcher")
 
 local function target(key, mode, query, repeating)
   local line = api.nvim_get_current_line()
@@ -47,20 +14,14 @@ local function target(key, mode, query, repeating)
     col = fn.byteidx(line, fn.charidx(line, col - 1) + step) + 1
     if col == 0 then return end
   end
-  local pages, layout = require("cjk-motion.readings"), layouts[mode]
+  local matches = matcher.initial_matches
   local extra, wanted = vim.g.cjk_motion_readings, query:byte()
   local i = col + step
   while i > 0 and i <= #line do
     local a = line:byte(i)
     local hit = a == wanted
     if a >= 227 and a <= 240 then
-      local cp = codepoint(line, i, a)
-      local page = cp and pages[math.floor(cp / 256)]
-      hit = page and layout[page:byte(cp % 256 + 1)] == wanted
-      if not hit and extra then
-        local aliases = extra[line:sub(i, i + (a < 240 and 2 or 3))]
-        hit = alias_matches(aliases, layout, wanted)
-      end
+      hit = matches(line, i, a, mode, wanted, extra)
     end
     if hit then
       count = count - 1
@@ -108,7 +69,7 @@ local function find(key)
     key, mode, query = last.key, last.mode, last.query
     if reverse then key = key == key:lower() and key:upper() or key:lower() end
   else
-    if not han:match_str(api.nvim_get_current_line()) then
+    if not matcher.has_han(api.nvim_get_current_line()) then
       last = nil
       return key
     end
