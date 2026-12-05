@@ -34,8 +34,27 @@ if [[ -z "$prefix" ]]; then
       --with-data-packaging=static --disable-tests --disable-samples)
     if [[ "$ext" == dll ]]; then opts+=(--build=x86_64-w64-mingw32); fi
     ./configure "${opts[@]}"
-    make -j"${CJK_JOBS:-4}"
-    make install
+    if [[ "$ext" == dll ]]; then
+      # Avoid host-side pkgdata tools. The source archive ships little-endian data.
+      mkdir -p lib "$prefix/lib" "$prefix/include"
+      make -C common -j"${CJK_JOBS:-4}" all
+      cp -R common/unicode "$prefix/include/"
+      cp lib/*icuuc.a "$prefix/lib/libicuuc.a"
+      cd data/in
+      test -f icudt79l.dat
+      cat > data.S <<'ASM'
+.section .rdata,"dr"
+.balign 16
+.global icudt79_dat
+icudt79_dat:
+.incbin "icudt79l.dat"
+ASM
+      "${CC:-cc}" -c data.S -o data.o
+      ar rcs "$prefix/lib/libicudata.a" data.o
+    else
+      make -j"${CJK_JOBS:-4}"
+      make install
+    fi
   )
 fi
 

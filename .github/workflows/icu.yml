@@ -26,7 +26,12 @@ jobs:
       - name: Compile private ICU with MinGW
         if: runner.os == 'Windows'
         shell: msys2 {0}
-        run: bash tools/build_icu.sh
+        run: |
+          set -o pipefail
+          bash tools/build_icu.sh 2>&1 | tee build.log || {
+            tail -n 24 build.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
       - name: Test private runtime and API
         shell: bash
         run: |
