@@ -20,9 +20,11 @@ provider can supply other word boundaries.
 
 ## Install
 
-Use Neovim with LuaJIT. For Chinese and Japanese word motions, build the
-private ICU library once for the machine running Neovim. With
-[lazy.nvim](https://github.com/folke/lazy.nvim) on macOS or Linux:
+Use Neovim with LuaJIT. For Chinese and Japanese word motions, the
+private ICU library is fetched from the GitHub release matching your
+platform when available, and compiled from source only as a fallback.
+With [lazy.nvim](https://github.com/folke/lazy.nvim) on macOS, Linux or
+Windows:
 
 ```lua
 {
@@ -40,19 +42,26 @@ and restart Neovim. With another plugin manager, run
 The build pins the ICU source archive by SHA-256 and statically links
 the common library and dictionary data into a single platform-specific
 module. Git checkouts contain the build recipe and C++ wrapper. The
-generated binary stays outside Git. Neovim loads it only on the first
-word segmentation request. Pinyin matching needs no compiler or ICU.
+generated binary stays outside Git and is published as the
+`cjk-icu-79.1-<platform>-<arch>.tar.gz` asset of the `icu-79.1` release.
+Neovim loads it only on the first word segmentation request. Pinyin
+matching needs no compiler or ICU.
 
-| Platform | Build environment | Output under `native/` |
+| Platform | Source build environment | Output under `native/` |
 | --- | --- | --- |
 | macOS | Xcode Command Line Tools | `cjk_icu.dylib` |
 | Linux | GCC or Clang, GNU Make | `cjk_icu.so` |
 | Windows x64 | MSYS2 UCRT64 shell with MinGW-w64 GCC and Make | `cjk_icu.dll` |
 
-Run the build in the UCRT64 shell on Windows. Use the same architecture
-as Neovim. To reuse a static ICU 79.1 installation, set `CJK_ICU_PREFIX`
-to its prefix before running the script. Keep the accompanying ICU license
-with any binary you distribute.
+Set `CJK_ICU_SOURCE_BUILD=1` to compile from source even when a prebuilt
+release asset exists; the CI workflow does this to validate the recipe.
+To reuse a static ICU 79.1 installation, set `CJK_ICU_PREFIX` to its
+prefix before running the script. Run the source build in the UCRT64
+shell on Windows and use the same architecture as Neovim. Keep the
+accompanying ICU license with any binary you distribute. Publishing a
+new runtime only requires tagging the commit as `icu-79.1` (or the
+current version): the workflow builds every platform and attaches the
+archives to that release.
 
 ## Editing
 

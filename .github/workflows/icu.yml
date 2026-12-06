@@ -1,7 +1,12 @@
 name: Private ICU
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    tags: ["icu-*"]
+  pull_request:
+  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     strategy:
@@ -9,6 +14,8 @@ jobs:
       matrix:
         os: [macos-15, ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
+    env:
+      CJK_ICU_SOURCE_BUILD: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: rhysd/action-setup-vim@v1
@@ -40,10 +47,23 @@ jobs:
           nvim --headless -u NONE -i NONE -l tests/motions.lua
           nvim --headless -u NONE -i NONE -l tests/find.lua
           nvim --headless -u NONE -i NONE -l tests/matcher.lua
+      - name: Package ICU runtime
+        shell: bash
+        run: |
+          case "${{ runner.os }}" in
+            macOS) platform=macos ;;
+            Linux) platform=linux ;;
+            Windows) platform=windows ;;
+          esac
+          arch=x64
+          [[ "${{ runner.arch }}" == "ARM64" ]] && arch=arm64
+          tar -czf "cjk-icu-79.1-$platform-$arch.tar.gz" -C native cjk_icu.* ICU-LICENSE
       - uses: actions/upload-artifact@v4
         with:
           name: cjk-icu-79.1-${{ runner.os }}-${{ runner.arch }}
-          path: |
-            native/cjk_icu.*
-            native/ICU-LICENSE
+          path: cjk-icu-79.1-*.tar.gz
           if-no-files-found: error
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/icu-')
+        with:
+          files: cjk-icu-79.1-*.tar.gz
