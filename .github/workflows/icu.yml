@@ -57,7 +57,7 @@ jobs:
           esac
           arch=x64
           if [[ "${{ runner.arch }}" == "ARM64" ]]; then arch=arm64; fi
-          tar -czf "cjk-icu-79.1-$platform-$arch.tar.gz" -C native cjk_icu.* ICU-LICENSE
+          (cd native && tar -czf "../cjk-icu-79.1-$platform-$arch.tar.gz" cjk_icu.* ICU-LICENSE)
       - uses: actions/upload-artifact@v4
         with:
           name: cjk-icu-79.1-${{ runner.os }}-${{ runner.arch }}
