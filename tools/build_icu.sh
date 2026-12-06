@@ -28,8 +28,11 @@ if [[ -z "${CJK_ICU_SOURCE_BUILD:-}" ]]; then
   fi
   asset="cjk-icu-$version-$platform-$arch.tar.gz"
   url="https://github.com/tianshihao/cjk-motion.nvim/releases/download/icu-$version/$asset"
-  if curl -fLsS --retry 3 "$url" -o "$tmp/$asset" && tar -xzf "$tmp/$asset" -C native; then
-    [[ -f "native/cjk_icu.$ext" ]] && { echo "installed prebuilt ICU runtime: native/cjk_icu.$ext"; exit 0; }
+  if curl -fLsS --retry 3 "$url" -o "$tmp/$asset" \
+    && tar -xzf "$tmp/$asset" -C native \
+    && [[ -f "native/cjk_icu.$ext" ]]; then
+    echo "installed prebuilt ICU runtime: native/cjk_icu.$ext"
+    exit 0
   fi
   echo "prebuilt ICU runtime unavailable for $platform-$arch, building from source" >&2
 fi
