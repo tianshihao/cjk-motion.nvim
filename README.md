@@ -71,6 +71,23 @@ Uppercase `WORD` motions retain their whitespace-based behavior. cjk-motion
 uses mappings. It cannot change `:normal!`, `expand('<cword>')`, or the
 regular expression engine. Searches can match text inside a longer word.
 
+## Optional identifier motions
+
+Call `require("cjk-motion.camel").setup()` after `require("cjk-motion").setup()`
+to move through ASCII identifier segments such as `get | HTTP | Server | 2 | Port`
+in `getHTTPServer2Port`, or `user | profile | name` in `user_profile_name`.
+These mappings leave ordinary `w`, `b`, `e`, and `iw` unchanged.
+
+| Keys | Action |
+|---|---|
+| `<leader>mw`, `<leader>mb` | Next or previous segment start |
+| `<leader>me` | Next segment end |
+| `i<leader>w` | Inner segment in Visual or Operator-pending mode |
+
+Use `ci<leader>w` to change one segment or `y2i<leader>w` to copy two
+segments including the separator. Word motions still use the configured
+language provider for Chinese or Japanese text.
+
 ## Chinese character search
 
 `f`, `F`, `t`, and `T` take one key. Counts, operators, `;` and `,` work

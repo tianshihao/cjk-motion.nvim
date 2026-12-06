@@ -20,8 +20,8 @@ local function characters(line)
 end
 
 -- Store sorted end offsets. Only mixed text needs per-word class and width.
-local function tokens(line)
-  if cache.line == line and cache.keyword == vim.bo.iskeyword then
+local function tokens(line, split)
+  if cache.line == line and cache.split == split and cache.keyword == vim.bo.iskeyword then
     return cache.words
   end
   local breaks = provider.matches(line) and provider.boundaries(line) or {}
@@ -40,7 +40,9 @@ local function tokens(line)
         seen[char] = class
       end
       while breaks[boundary] and breaks[boundary] < offset do boundary = boundary + 1 end
-      if class ~= classes[n] or (class == managed and breaks[boundary] == offset) then
+      local boundary_here
+      if split then class, boundary_here = split(line, offset, class) end
+      if boundary_here or class ~= classes[n] or (class == managed and breaks[boundary] == offset) then
         n = n + 1
         classes[n] = class
       end
@@ -50,7 +52,7 @@ local function tokens(line)
     end
     if n == 0 then words[1] = 0 end
   end
-  cache = { line = line, keyword = vim.bo.iskeyword, words = words }
+  cache = { line = line, split = split, keyword = vim.bo.iskeyword, words = words }
   return words
 end
 
@@ -65,8 +67,8 @@ local function at(words, i)
   }
 end
 
-local function locate(line, col)
-  local words = tokens(line)
+local function locate(line, col, split)
+  local words = tokens(line, split)
   local lo, hi = 1, #words
   while lo < hi do
     local mid = math.floor((lo + hi) / 2)
@@ -76,8 +78,8 @@ local function locate(line, col)
 end
 
 -- Walk lazily across lines. Empty lines count for w, b and ge, but not e.
-local function walker(row, col, dir)
-  local words, index = locate(fn.getline(row), col)
+local function walker(row, col, dir, split)
+  local words, index = locate(fn.getline(row), col, split)
   local function step(skip_space, skip_empty)
     repeat
       index = index + dir
@@ -87,7 +89,7 @@ local function walker(row, col, dir)
           return nil, row
         end
         row = next_row
-        words = tokens(fn.getline(row))
+        words = tokens(fn.getline(row), split)
         index = dir == 1 and 1 or #words
       end
       local word = at(words, index)
@@ -103,12 +105,12 @@ local function cursor(row, col)
   api.nvim_win_set_cursor(0, { row, col })
 end
 
-function M.move(key)
+function M.move(key, split)
   local row, col = unpack(api.nvim_win_get_cursor(0))
   local forward = key == "w" or key == "e"
   local ending = key == "e" or key == "ge"
   local pending = fn.mode(1):sub(1, 2) == "no"
-  local word, step = walker(row, col, forward and 1 or -1)
+  local word, step = walker(row, col, forward and 1 or -1, split)
   local count = vim.v.count1
   local limit
   local change = pending and vim.v.operator == "c" and key == "w"
@@ -120,14 +122,14 @@ function M.move(key)
   for i = 1, count do
     local next_word, next_row = step(true, forward and ending)
     if pending and key == "w" and not change and i == count and next_row ~= row and not word.empty then
-      local words = tokens(fn.getline(row))
+      local words = tokens(fn.getline(row), split)
       word = at(words, #words)
       ending = true
       break
     end
     row = next_row
     if not next_word then
-      local words = tokens(fn.getline(row))
+      local words = tokens(fn.getline(row), split)
       word = at(words, forward and #words or 1)
       ending = forward or key == "ge"
       limit = forward and word.last or 0
@@ -155,20 +157,20 @@ local function select_range(row, first, end_row, word)
   cursor(end_row, vim.o.selection == "exclusive" and word.stop or word.last)
 end
 
-function M.object(key)
+function M.object(key, split)
   local row, col = unpack(api.nvim_win_get_cursor(0))
-  local words, index = locate(fn.getline(row), col)
+  local words, index = locate(fn.getline(row), col, split)
   local around = key == "aw"
   local anchor = fn.getpos("v")
   if fn.mode() == "v" and (anchor[2] ~= row or anchor[3] ~= col + 1) then
     local forward = anchor[2] < row or (anchor[2] == row and anchor[3] <= col)
-    local word, step = walker(row, col, forward and 1 or -1)
+    local word, step = walker(row, col, forward and 1 or -1, split)
     local count = vim.v.count1
     if forward and col < word.last or not forward and col > word.first then
       count = count - 1
     end
     for _ = 1, count do
-      local next_word, next_row = step(around, around)
+      local next_word, next_row = step(around or split, around)
       if not next_word then break end
       word, row = next_word, next_row
     end
@@ -176,7 +178,7 @@ function M.object(key)
     cursor(row, forward and last or word.first)
     return
   end
-  local word, step = walker(row, col, 1)
+  local word, step = walker(row, col, 1, split)
   local first, end_row = word.first, row
   local leading = word.space or word.empty
   local count = vim.v.count1 - 1
@@ -184,7 +186,7 @@ function M.object(key)
     count = count + 1
   end
   for _ = 1, count do
-    local next_word, next_row = step(around, around)
+    local next_word, next_row = step(around or split, around)
     if not next_word then break end
     word, end_row = next_word, next_row
   end
