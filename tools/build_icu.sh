@@ -26,15 +26,19 @@ if [[ -z "${CJK_ICU_SOURCE_BUILD:-}" ]]; then
     echo "ICU runtime already present: native/cjk_icu.$ext"
     exit 0
   fi
-  asset="cjk-icu-$version-$platform-$arch.tar.gz"
-  url="https://github.com/tianshihao/cjk-motion.nvim/releases/download/icu-$version/$asset"
-  if curl -fLsS --retry 3 "$url" -o "$tmp/$asset" \
-    && tar -xzf "$tmp/$asset" -C native \
-    && [[ -f "native/cjk_icu.$ext" ]]; then
-    echo "installed prebuilt ICU runtime: native/cjk_icu.$ext"
-    exit 0
+  if [[ "$ext" != dll ]]; then
+    asset="cjk-icu-$version-$platform-$arch.tar.gz"
+    url="https://github.com/tianshihao/cjk-motion.nvim/releases/download/icu-$version/$asset"
+    if curl -fLsS --retry 3 "$url" -o "$tmp/$asset" \
+      && tar -xzf "$tmp/$asset" -C native \
+      && [[ -f "native/cjk_icu.$ext" ]]; then
+      echo "installed prebuilt ICU runtime: native/cjk_icu.$ext"
+      exit 0
+    fi
+    echo "prebuilt ICU runtime unavailable for $platform-$arch, building from source" >&2
+  else
+    echo "bundled Windows ICU runtime missing, building from source" >&2
   fi
-  echo "prebuilt ICU runtime unavailable for $platform-$arch, building from source" >&2
 fi
 
 prefix=${CJK_ICU_PREFIX:-}

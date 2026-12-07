@@ -20,30 +20,33 @@ provider can supply other word boundaries.
 
 ## Install
 
-Use Neovim with LuaJIT. For Chinese and Japanese word motions, the
-private ICU library is fetched from the GitHub release matching your
-platform when available, and compiled from source only as a fallback.
-With [lazy.nvim](https://github.com/folke/lazy.nvim) on macOS, Linux or
-Windows:
+Use Neovim with LuaJIT. Windows x64 includes the compiled ICU library
+at `native/cjk_icu.dll` in Git, so installing the plugin needs no build,
+Bash or separate runtime download. Use x64 Neovim on Windows.
+On macOS and Linux, the private ICU library is fetched from the matching
+GitHub release when available, and compiled from source as a fallback.
+With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
   "tianshihao/cjk-motion.nvim",
-  build = "bash tools/build_icu.sh",
+  build = vim.fn.has("win32") == 0 and "bash tools/build_icu.sh" or nil,
   opts = { provider = "zh", pinyin = "pinyin" },
 }
 ```
 
-When upgrading from a system-ICU version, run `:Lazy build cjk-motion.nvim`
-and restart Neovim. With another plugin manager, run
-`bash tools/build_icu.sh` in the plugin directory and call
-`require("cjk-motion").setup()` once.
+When upgrading from a system-ICU version, update the plugin and restart
+Neovim; on macOS and Linux, also run `:Lazy build cjk-motion.nvim`.
+With another plugin manager, run `bash tools/build_icu.sh` in the plugin
+directory on macOS or Linux, then call `require("cjk-motion").setup()`
+once on every platform.
 
 The build pins the ICU source archive by SHA-256 and statically links
 the common library and dictionary data into a single platform-specific
-module. Git checkouts contain the build recipe and C++ wrapper. The
-generated binary stays outside Git and is published as the
-`cjk-icu-79.1-<platform>-<arch>.tar.gz` asset of the `icu-79.1` release.
+module. Git checkouts contain the build recipe, C++ wrapper, Windows x64
+DLL and `native/ICU-LICENSE`. The macOS and Linux binaries stay outside
+Git and are published as `cjk-icu-79.1-<platform>-<arch>.tar.gz` assets
+of the `icu-79.1` release.
 Neovim loads it only on the first word segmentation request. Pinyin
 matching needs no compiler or ICU.
 
@@ -53,15 +56,16 @@ matching needs no compiler or ICU.
 | Linux | GCC or Clang, GNU Make | `cjk_icu.so` |
 | Windows x64 | MSYS2 UCRT64 shell with MinGW-w64 GCC and Make | `cjk_icu.dll` |
 
-Set `CJK_ICU_SOURCE_BUILD=1` to compile from source even when a prebuilt
-release asset exists; the CI workflow does this to validate the recipe.
+Set `CJK_ICU_SOURCE_BUILD=1` to compile from source even when a bundled
+binary or prebuilt release asset exists. CI tests the committed Windows
+DLL before rebuilding, then tests the source build on every platform.
 To reuse a static ICU 79.1 installation, set `CJK_ICU_PREFIX` to its
 prefix before running the script. Run the source build in the UCRT64
 shell on Windows and use the same architecture as Neovim. Keep the
-accompanying ICU license with any binary you distribute. Publishing a
-new runtime only requires tagging the commit as `icu-79.1` (or the
-current version): the workflow builds every platform and attaches the
-archives to that release.
+accompanying ICU license with any binary you distribute. To update the
+Windows runtime, rebuild and commit `native/cjk_icu.dll` together with
+`native/ICU-LICENSE`. For macOS and Linux, tag the commit as `icu-79.1`
+(or the current version) to attach the runtime archives to that release.
 
 ## Editing
 

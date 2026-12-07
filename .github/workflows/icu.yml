@@ -22,6 +22,15 @@ jobs:
         with:
           neovim: true
           version: stable
+      - name: Test bundled Windows runtime
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          nvim --headless -u NONE -i NONE -l tests/icu.lua
+          nvim --headless -u NONE -i NONE -l tests/api.lua
+          nvim --headless -u NONE -i NONE -l tests/motions.lua
+          nvim --headless -u NONE -i NONE -l tests/find.lua
+          nvim --headless -u NONE -i NONE -l tests/matcher.lua
       - uses: msys2/setup-msys2@v2
         if: runner.os == 'Windows'
         with:
@@ -48,22 +57,32 @@ jobs:
           nvim --headless -u NONE -i NONE -l tests/find.lua
           nvim --headless -u NONE -i NONE -l tests/matcher.lua
       - name: Package ICU runtime
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           case "${{ runner.os }}" in
-            macOS) platform=macos ;;
-            Linux) platform=linux ;;
-            Windows) platform=windows ;;
+            macOS) platform=macos; ext=dylib ;;
+            Linux) platform=linux; ext=so ;;
           esac
           arch=x64
           if [[ "${{ runner.arch }}" == "ARM64" ]]; then arch=arm64; fi
-          (cd native && tar -czf "../cjk-icu-79.1-$platform-$arch.tar.gz" cjk_icu.* ICU-LICENSE)
+          (cd native && tar -czf "../cjk-icu-79.1-$platform-$arch.tar.gz" "cjk_icu.$ext" ICU-LICENSE)
       - uses: actions/upload-artifact@v4
+        if: runner.os != 'Windows'
         with:
           name: cjk-icu-79.1-${{ runner.os }}-${{ runner.arch }}
           path: cjk-icu-79.1-*.tar.gz
           if-no-files-found: error
+      - name: Upload rebuilt Windows runtime
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cjk-icu-79.1-Windows-${{ runner.arch }}
+          path: |
+            native/cjk_icu.dll
+            native/ICU-LICENSE
+          if-no-files-found: error
       - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/icu-')
+        if: runner.os != 'Windows' && startsWith(github.ref, 'refs/tags/icu-')
         with:
           files: cjk-icu-79.1-*.tar.gz
