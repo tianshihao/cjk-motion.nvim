@@ -20,53 +20,53 @@ provider can supply other word boundaries.
 
 ## Install
 
-Use Neovim with LuaJIT. Windows x64 includes the compiled ICU library
-at `lib/cjk_icu.dll` in Git, so installing the plugin needs no build,
-Bash or separate runtime download. Use x64 Neovim on Windows.
-On macOS and Linux, the private ICU library is fetched from the matching
-GitHub release when available, and compiled from source as a fallback.
-With [lazy.nvim](https://github.com/folke/lazy.nvim):
+Use Neovim with LuaJIT. The repository includes ICU 79.1 for Windows
+x64 (`lib/cjk_icu.dll`) and Ubuntu 24.04 x64 (`lib/cjk_icu.so`). These
+platforms need no build or separate download. Other Linux x64 systems
+need compatible libraries, including GLIBC 2.38 and GLIBCXX 3.4.30,
+or a local source build.
+Neovim loads ICU on the first word segmentation request. Pinyin matching
+works without ICU.
+
+This [lazy.nvim](https://github.com/folke/lazy.nvim) configuration builds
+ICU from source on macOS and on Linux architectures other than x64.
 
 ```lua
 {
   "tianshihao/cjk-motion.nvim",
-  build = vim.fn.has("win32") == 0 and "bash tools/build_icu.sh" or nil,
+  build = (jit.os == "OSX" or (jit.os == "Linux" and jit.arch ~= "x64"))
+    and "bash tools/build_icu.sh" or nil,
   opts = { provider = "zh", pinyin = "pinyin" },
 }
 ```
 
-When upgrading from a system-ICU version, update the plugin and restart
-Neovim; on macOS and Linux, also run `:Lazy build cjk-motion.nvim`.
 With another plugin manager, run `bash tools/build_icu.sh` in the plugin
-directory on macOS or Linux, then call `require("cjk-motion").setup()`
-once on every platform.
+directory if your platform needs a source build. Then call
+`require("cjk-motion").setup()` once. Restart Neovim after updating ICU.
 
-The build pins the ICU source archive by SHA-256 and statically links
-the common library and dictionary data into a single platform-specific
-module. Git checkouts contain the build recipe, C++ wrapper, Windows x64
-DLL and `lib/ICU-LICENSE`. Native source lives in `native/`; runtime
-libraries and their license live in `lib/`. The macOS and Linux binaries
-stay outside Git and are published as `cjk-icu-79.1-<platform>-<arch>.tar.gz` assets
-of the `icu-79.1` release.
-Neovim loads it only on the first word segmentation request. Pinyin
-matching needs no compiler or ICU.
+### Building ICU from source
+
+If the bundled library is incompatible with your system, run
+`CJK_ICU_SOURCE_BUILD=1 bash tools/build_icu.sh` in the plugin directory.
+Use the same architecture as Neovim. On Windows, run this command in
+the MSYS2 UCRT64 shell. If ICU detects a nonfunctional Windows Store
+`python3` alias, set `PYTHON` to a working interpreter or install the
+MSYS2 `python` package. The bundled libraries do not use Python.
 
 | Platform | Source build environment | Output under `lib/` |
 | --- | --- | --- |
-| macOS | Xcode Command Line Tools | `cjk_icu.dylib` |
+| Windows x64 | MSYS2 UCRT64 with MinGW-w64 GCC, Make and diffutils | `cjk_icu.dll` |
 | Linux | GCC or Clang, GNU Make | `cjk_icu.so` |
-| Windows x64 | MSYS2 UCRT64 shell with MinGW-w64 GCC and Make | `cjk_icu.dll` |
+| macOS | Xcode Command Line Tools | `cjk_icu.dylib` |
 
-Set `CJK_ICU_SOURCE_BUILD=1` to compile from source even when a bundled
-binary or prebuilt release asset exists. CI tests the committed Windows
-DLL before rebuilding, then tests the source build on every platform.
+The script verifies the ICU source archive by SHA-256 and statically links
+the common library and dictionary data with `native/wordbreak.cpp`.
 To reuse a static ICU 79.1 installation, set `CJK_ICU_PREFIX` to its
-prefix before running the script. Run the source build in the UCRT64
-shell on Windows and use the same architecture as Neovim. Keep the
-accompanying ICU license with any binary you distribute. To update the
-Windows runtime, rebuild and commit `lib/cjk_icu.dll` together with
-`lib/ICU-LICENSE`. For macOS and Linux, tag the commit as `icu-79.1`
-(or the current version) to attach the runtime archives to that release.
+installation prefix when running the source build.
+
+Keep `lib/ICU-LICENSE` with any binary you distribute. To update the
+bundled runtimes, test and commit the Windows x64 DLL and Ubuntu x64
+shared library directly in `lib/` with the matching license.
 
 ## Editing
 

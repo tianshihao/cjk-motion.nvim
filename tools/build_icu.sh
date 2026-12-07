@@ -7,38 +7,18 @@ sha=06fa63ecb521048f8082f12ad988f6b678d90cbd88aafce24cbc94902b191d99
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 case "$(uname -s)" in
-  Darwin) ext=dylib; platform=macos; link=(-dynamiclib -Wl,-install_name,@rpath/cjk_icu.dylib -Wl,-dead_strip '-Wl,-exported_symbol,_cjk_*') ;;
-  Linux) ext=so; platform=linux; link=(-shared -Wl,--exclude-libs,ALL -Wl,-z,defs -pthread -ldl) ;;
+  Darwin) ext=dylib; link=(-dynamiclib -Wl,-install_name,@rpath/cjk_icu.dylib -Wl,-dead_strip '-Wl,-exported_symbol,_cjk_*') ;;
+  Linux) ext=so; link=(-shared -Wl,--exclude-libs,ALL -Wl,-z,defs -pthread -ldl) ;;
   MINGW*|MSYS*|UCRT*)
     ext=dll
-    platform=windows
     link=(-shared -static -Wl,--exclude-all-symbols -ladvapi32)
     ;;
   *) echo "Unsupported build platform" >&2; exit 1 ;;
 esac
-case "$(uname -m)" in
-  x86_64|amd64) arch=x64 ;;
-  arm64|aarch64) arch=arm64 ;;
-  *) arch=$(uname -m) ;;
-esac
-
-if [[ -z "${CJK_ICU_SOURCE_BUILD:-}" ]]; then
-  if [[ -f "lib/cjk_icu.$ext" ]]; then
+if [[ -z "${CJK_ICU_SOURCE_BUILD:-}" && -f "lib/cjk_icu.$ext" ]]; then
+  if [[ "$ext" == dylib || "$(uname -m)" == x86_64 || "$(uname -m)" == amd64 ]]; then
     echo "ICU runtime already present: lib/cjk_icu.$ext"
     exit 0
-  fi
-  if [[ "$ext" != dll ]]; then
-    asset="cjk-icu-$version-$platform-$arch.tar.gz"
-    url="https://github.com/tianshihao/cjk-motion.nvim/releases/download/icu-$version/$asset"
-    if curl -fLsS --retry 3 "$url" -o "$tmp/$asset" \
-      && tar -xzf "$tmp/$asset" -C lib \
-      && [[ -f "lib/cjk_icu.$ext" ]]; then
-      echo "installed prebuilt ICU runtime: lib/cjk_icu.$ext"
-      exit 0
-    fi
-    echo "prebuilt ICU runtime unavailable for $platform-$arch, building from source" >&2
-  else
-    echo "bundled Windows ICU runtime missing, building from source" >&2
   fi
 fi
 

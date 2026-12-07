@@ -5,7 +5,7 @@ local root = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, "S").
 local path = vim.fs.joinpath(root, "lib", "cjk_icu." .. ext)
 local ok, icu = pcall(ffi.load, path)
 if not ok then
-  error(("cjk-motion: cannot load %s. Run bash tools/build_icu.sh from %s.\n%s"):format(path, root, icu))
+  error(("cjk-motion: cannot load %s. Run CJK_ICU_SOURCE_BUILD=1 bash tools/build_icu.sh from %s.\n%s"):format(path, root, icu))
 end
 
 ffi.cdef[[

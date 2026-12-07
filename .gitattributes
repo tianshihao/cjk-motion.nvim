@@ -1,1 +1,3 @@
 /lib/cjk_icu.dll binary
+/lib/cjk_icu.so binary
+/tools/build_icu.sh text eol=lf
