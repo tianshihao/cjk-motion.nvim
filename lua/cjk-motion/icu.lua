@@ -2,7 +2,7 @@ local ffi = require("ffi")
 local ext = ({ OSX = "dylib", Windows = "dll", Linux = "so" })[ffi.os]
 assert(ext, "cjk-motion: no bundled ICU target for " .. ffi.os)
 local root = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))))
-local path = vim.fs.joinpath(root, "native", "cjk_icu." .. ext)
+local path = vim.fs.joinpath(root, "lib", "cjk_icu." .. ext)
 local ok, icu = pcall(ffi.load, path)
 if not ok then
   error(("cjk-motion: cannot load %s. Run bash tools/build_icu.sh from %s.\n%s"):format(path, root, icu))

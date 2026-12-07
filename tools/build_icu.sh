@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+mkdir -p lib
 version=79.1
 sha=06fa63ecb521048f8082f12ad988f6b678d90cbd88aafce24cbc94902b191d99
 tmp=$(mktemp -d)
@@ -22,17 +23,17 @@ case "$(uname -m)" in
 esac
 
 if [[ -z "${CJK_ICU_SOURCE_BUILD:-}" ]]; then
-  if [[ -f "native/cjk_icu.$ext" ]]; then
-    echo "ICU runtime already present: native/cjk_icu.$ext"
+  if [[ -f "lib/cjk_icu.$ext" ]]; then
+    echo "ICU runtime already present: lib/cjk_icu.$ext"
     exit 0
   fi
   if [[ "$ext" != dll ]]; then
     asset="cjk-icu-$version-$platform-$arch.tar.gz"
     url="https://github.com/tianshihao/cjk-motion.nvim/releases/download/icu-$version/$asset"
     if curl -fLsS --retry 3 "$url" -o "$tmp/$asset" \
-      && tar -xzf "$tmp/$asset" -C native \
-      && [[ -f "native/cjk_icu.$ext" ]]; then
-      echo "installed prebuilt ICU runtime: native/cjk_icu.$ext"
+      && tar -xzf "$tmp/$asset" -C lib \
+      && [[ -f "lib/cjk_icu.$ext" ]]; then
+      echo "installed prebuilt ICU runtime: lib/cjk_icu.$ext"
       exit 0
     fi
     echo "prebuilt ICU runtime unavailable for $platform-$arch, building from source" >&2
@@ -94,5 +95,5 @@ data="$prefix/lib/libicudata.a"
   "${link[@]}" -o "$tmp/cjk_icu.$ext"
 license="$prefix/share/icu/$version/LICENSE"
 [[ -f "$license" ]] || license="$tmp/icu/LICENSE"
-cp "$license" native/ICU-LICENSE
-mv "$tmp/cjk_icu.$ext" native/
+cp "$license" lib/ICU-LICENSE
+mv "$tmp/cjk_icu.$ext" lib/

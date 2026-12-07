@@ -66,7 +66,7 @@ jobs:
           esac
           arch=x64
           if [[ "${{ runner.arch }}" == "ARM64" ]]; then arch=arm64; fi
-          (cd native && tar -czf "../cjk-icu-79.1-$platform-$arch.tar.gz" "cjk_icu.$ext" ICU-LICENSE)
+          (cd lib && tar -czf "../cjk-icu-79.1-$platform-$arch.tar.gz" "cjk_icu.$ext" ICU-LICENSE)
       - uses: actions/upload-artifact@v4
         if: runner.os != 'Windows'
         with:
@@ -79,8 +79,8 @@ jobs:
         with:
           name: cjk-icu-79.1-Windows-${{ runner.arch }}
           path: |
-            native/cjk_icu.dll
-            native/ICU-LICENSE
+            lib/cjk_icu.dll
+            lib/ICU-LICENSE
           if-no-files-found: error
       - uses: softprops/action-gh-release@v2
         if: runner.os != 'Windows' && startsWith(github.ref, 'refs/tags/icu-')

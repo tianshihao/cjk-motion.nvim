@@ -21,7 +21,7 @@ provider can supply other word boundaries.
 ## Install
 
 Use Neovim with LuaJIT. Windows x64 includes the compiled ICU library
-at `native/cjk_icu.dll` in Git, so installing the plugin needs no build,
+at `lib/cjk_icu.dll` in Git, so installing the plugin needs no build,
 Bash or separate runtime download. Use x64 Neovim on Windows.
 On macOS and Linux, the private ICU library is fetched from the matching
 GitHub release when available, and compiled from source as a fallback.
@@ -44,13 +44,14 @@ once on every platform.
 The build pins the ICU source archive by SHA-256 and statically links
 the common library and dictionary data into a single platform-specific
 module. Git checkouts contain the build recipe, C++ wrapper, Windows x64
-DLL and `native/ICU-LICENSE`. The macOS and Linux binaries stay outside
-Git and are published as `cjk-icu-79.1-<platform>-<arch>.tar.gz` assets
+DLL and `lib/ICU-LICENSE`. Native source lives in `native/`; runtime
+libraries and their license live in `lib/`. The macOS and Linux binaries
+stay outside Git and are published as `cjk-icu-79.1-<platform>-<arch>.tar.gz` assets
 of the `icu-79.1` release.
 Neovim loads it only on the first word segmentation request. Pinyin
 matching needs no compiler or ICU.
 
-| Platform | Source build environment | Output under `native/` |
+| Platform | Source build environment | Output under `lib/` |
 | --- | --- | --- |
 | macOS | Xcode Command Line Tools | `cjk_icu.dylib` |
 | Linux | GCC or Clang, GNU Make | `cjk_icu.so` |
@@ -63,8 +64,8 @@ To reuse a static ICU 79.1 installation, set `CJK_ICU_PREFIX` to its
 prefix before running the script. Run the source build in the UCRT64
 shell on Windows and use the same architecture as Neovim. Keep the
 accompanying ICU license with any binary you distribute. To update the
-Windows runtime, rebuild and commit `native/cjk_icu.dll` together with
-`native/ICU-LICENSE`. For macOS and Linux, tag the commit as `icu-79.1`
+Windows runtime, rebuild and commit `lib/cjk_icu.dll` together with
+`lib/ICU-LICENSE`. For macOS and Linux, tag the commit as `icu-79.1`
 (or the current version) to attach the runtime archives to that release.
 
 ## Editing
